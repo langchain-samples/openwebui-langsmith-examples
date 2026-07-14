@@ -1,0 +1,91 @@
+.env.example
+  s_7ce26b18df767c::t_ce7c0a6180a74a 1-32
+.gitignore
+  s_7ce26b18df767c::t_85058466c7c0ce 1-39
+INTEGRATION.md
+  s_7ce26b18df767c::t_91c2a13abe44cd 1-328
+README.md
+  s_7ce26b18df767c::t_c815058ed572d7 1-401
+agent/Dockerfile.oidc
+  s_7ce26b18df767c::t_f6fdfc7571b515 1-43
+agent/auth.py
+  s_7ce26b18df767c::t_daee28d3442750 1-80
+agent/deep_agent.py
+  s_7ce26b18df767c::t_8d35cc6348b1cf 1-45
+agent/docs_agent.py
+  s_7ce26b18df767c::t_8717ca857123f7 1-228
+agent/graph.py
+  s_7ce26b18df767c::t_c8fa97a0dd0071 1-44
+agent/identity_tools.py
+  s_7ce26b18df767c::t_332d2d6375f50a 1-48
+agent/langgraph.json
+  s_7ce26b18df767c::t_2565f5cb79ffac 1-9
+agent/langgraph.oidc.json
+  s_7ce26b18df767c::t_e8a7e1f2dea46a 1-8
+agent/oidc_langgraph_agent.py
+  s_7ce26b18df767c::t_a5e0051dc9b044 1-84
+agent/oidc_store_agent.py
+  s_7ce26b18df767c::t_d7a9535651b29b 1-81
+agent/requirements.txt
+  s_7ce26b18df767c::t_ad96b6d26b7cac 1-6
+agent/store_agent.py
+  s_7ce26b18df767c::t_3141947b44e2be 1-57
+architecture.html
+  s_7ce26b18df767c::t_db7c8566608df6 1-302
+docker-compose.oidc.yaml
+  s_7ce26b18df767c::t_67081edd944ea3 1-106
+docker-compose.yaml
+  s_7ce26b18df767c::t_abe0c76ba650d3 1-98
+keycloak/realm-openwebui.json
+  s_7ce26b18df767c::t_b786ba8f6014a8 1-54
+openwebui/deepagent_pipe.py
+  s_7ce26b18df767c::t_de8371a97ab2ec 1-190
+openwebui/docs_pipe.py
+  s_7ce26b18df767c::t_6de6fad6ec1a49 1-84
+openwebui/langgraph_pipe.py
+  s_7ce26b18df767c::t_15ca06fc78952d 1-75
+openwebui/oidc_langgraph_pipe.py
+  s_7ce26b18df767c::t_06fe47c675d100 1-110
+openwebui/oidc_storeagent_pipe.py
+  s_7ce26b18df767c::t_dbcadbf5d913b9 1-217
+openwebui/seed_function.py
+  s_7ce26b18df767c::t_28f06169951eb8 1-99
+openwebui/seed_oidc.py
+  s_7ce26b18df767c::t_7614d678f08ac0 1-94
+openwebui/storeagent_pipe.py
+  s_7ce26b18df767c::t_b9604b12e19263 1-196
+seeding/.env.example
+  s_7ce26b18df767c::t_258a215bccdd59 1-33
+seeding/README.md
+  s_7ce26b18df767c::t_8c53eca52a7e59 1-143
+seeding/dataset.py
+  s_7ce26b18df767c::t_4b414d2406a5ee 1-41
+seeding/offline_evaluators.py
+  s_7ce26b18df767c::t_9343789247285d 1-97
+seeding/online_evaluators.py
+  s_7ce26b18df767c::t_6576fecb8e81f3 1-70
+seeding/prompts.py
+  s_7ce26b18df767c::t_aa903bcffeeac6 1-106
+seeding/questions.py
+  s_7ce26b18df767c::t_632f6ae2bf6324 1-98
+seeding/requirements.txt
+  s_7ce26b18df767c::t_012b13f237b10f 1-9
+seeding/seed.py
+  s_7ce26b18df767c::t_d2b4cc50049a57 1-405
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "c8f789c0c75c3637e5187841341a7441792b07eb",
+  "prompts": {},
+  "sessions": {
+    "s_7ce26b18df767c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ea7cd8d9-a4db-4b8c-980e-dc8084be87dd",
+        "model": "claude-opus-4-8"
+      },
+      "human_author": "haithamshahin333 <42976403+haithamshahin333@users.noreply.github.com>"
+    }
+  }
+}
