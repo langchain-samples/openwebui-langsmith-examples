@@ -300,10 +300,11 @@ The `traces` step **drives the deployed `docs_qa` graph via the LangGraph client
 traces and real OWUI chats land in the same project and are scored by the same online evaluators.
 See `seeding/README.md` for the per-step commands and the license/no-license split.
 
-**Verified live (2026-07-14):** pushing/pulling both prompt versions, dataset creation, the
-workspace-secret + all three online evaluators scoring correctly (clean vs. stale/ wrong-fact
-runs), and the offline experiment delta — e.g. `docs_domain_ok` 0.0→1.0, `grounded_in_tools`
-0.625→1.0, `assertions_pass_rate` 0.5→0.875 between `:baseline` and `:production`.
+**What you'll see:** the before/after experiment makes the prompt-version lever concrete — the
+grounded `:production` prompt scores higher than `:baseline` on the grounding and scope checks
+(e.g. `docs_domain_ok` 0.0→1.0, `grounded_in_tools` 0.625→1.0, `assertions_pass_rate` 0.5→0.875),
+while a fact the model already knows (`factual_min_python`) stays flat. The three online evaluators
+score live turns from both Open WebUI and the SDK seeder the same way.
 
 ## OIDC (Keycloak / C1) variant — real end-user identity to the agent
 

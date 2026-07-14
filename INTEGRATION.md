@@ -1,7 +1,7 @@
 # Integrating Open WebUI with a LangGraph deployment for unified LangSmith tracing
 
-A guide for describing, to an existing customer, exactly what changes to wire **Open WebUI** (the
-chat front-end) to a **LangGraph agent deployment** so that every chat turn produces **one unified
+A guide to exactly what changes to wire **Open WebUI** (the chat front-end) to a **LangGraph agent
+deployment** so that every chat turn produces **one unified
 LangSmith trace** — the front-end turn as the root, the agent's full graph (LLM → tool → LLM, with
 token counts) nested beneath, grouped into LangSmith **Threads** by conversation.
 
@@ -12,8 +12,8 @@ completions, tool calls, tokens) — not just HTTP/latency spans.
 
 ## The whole integration in two changes
 
-For a customer who already runs Open WebUI and already has a LangGraph deployment, the integration
-is small and additive:
+If you already run Open WebUI and already have a LangGraph deployment, the integration is small and
+additive:
 
 | Side | Change | Touches |
 |---|---|---|
@@ -137,7 +137,7 @@ class Pipe:
                             yield content
 ```
 
-**Key points to explain to a customer:**
+**Key points:**
 
 - The `requirements:` frontmatter (`langsmith`, `langgraph-sdk`) is **pip-installed automatically**
   by Open WebUI at function load (the `ENABLE_PIP_INSTALL_FRONTMATTER_REQUIREMENTS` setting, on by
@@ -290,7 +290,7 @@ prefers. (`RemoteGraph` lives in the `langgraph` package, so add it to the Pipe'
 
 ---
 
-## What the customer sees in LangSmith
+## What you see in LangSmith
 
 One trace per turn:
 
@@ -306,7 +306,7 @@ Plus the **Threads** view: each Open WebUI conversation is one thread, keyed by 
 
 ---
 
-## Security / trust boundary (mention to customers)
+## Security / trust boundary
 
 - The deployment **trusts inbound `langsmith-trace` / `baggage` headers** to nest runs. Keep it on an
   internal network; do **not** expose it to untrusted callers. If a public edge sits in front, strip
