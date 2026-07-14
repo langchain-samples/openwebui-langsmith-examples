@@ -244,15 +244,13 @@ Point the graph entry at the factory (same key name the Pipe's `AGENT_GRAPH_NAME
 | `LANGSMITH_TRACING=true` | Enable native tracing (auto-on when a LangSmith key is present) |
 | `LANGSMITH_API_KEY` | Trace destination key (same project family as the Pipe) |
 | `LANGSMITH_PROJECT` | Project name |
-| *(self-hosted standalone only)* `LANGGRAPH_CLOUD_LICENSE_KEY` **or** an entitled `LANGSMITH_API_KEY` | Licensing — see note below |
+| *(self-hosted standalone only)* `LANGGRAPH_CLOUD_LICENSE_KEY` **or** an entitled `LANGSMITH_API_KEY` | Licensing the server |
 | *(self-hosted standalone only)* `DATABASE_URI`, `REDIS_URI` | Postgres + Redis backends |
 
-> **Licensing note (so customers aren't blocked):** a self-hosted standalone Agent Server accepts
-> *either* a `LANGGRAPH_CLOUD_LICENSE_KEY` (enterprise license JWT) *or* an **entitled** `LANGSMITH_API_KEY`
-> validated against the LangSmith control plane (`LANGSMITH_CONTROL_PLANE_API_KEY` defaults to
-> `LANGSMITH_API_KEY`). Enterprise-SaaS orgs have licensing waived; an entitled non-enterprise key boots
-> the server in "lite mode" (Plus features like crons gated). A PAT or service key both work — entitlement,
-> not key type, decides. LangGraph Platform **Cloud** deployments need no license key at all.
+> **Licensing:** a self-hosted standalone Agent Server needs *either* a `LANGGRAPH_CLOUD_LICENSE_KEY`
+> or a LangSmith org that's entitled to run it (leave the license key blank in that case). LangGraph
+> Platform **Cloud** deployments need no license key at all. Check with your LangChain contact if
+> you're unsure which applies.
 
 ### Alternative: `RemoteGraph(distributed_tracing=True)`
 

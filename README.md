@@ -69,25 +69,11 @@ variant* section.
 ## Prerequisites
 
 - **Docker + Docker Compose** (Docker Desktop or equivalent)
-- **LangSmith Cloud API key** (`LANGSMITH_API_KEY`) — sign up at
-  [smith.langchain.com](https://smith.langchain.com)
-- **A way to license the standalone Agent Server** — *one* of:
-  - **`LANGGRAPH_CLOUD_LICENSE_KEY`** — an enterprise license JWT (validated via Beacon / the
-    `lgp_enabled` claim), **or**
-  - **`LANGSMITH_API_KEY`** from a LangSmith org that is *entitled* for the standalone server. The
-    server validates it against the LangSmith control plane (`LANGSMITH_CONTROL_PLANE_API_KEY`
-    defaults to `LANGSMITH_API_KEY`). If your org is **Enterprise SaaS**, license validation is
-    waived entirely; otherwise a valid entitled key runs the server in **"lite mode"** (a log
-    warning suggests a license key for production; Plus features like crons require the license key
-    or enterprise).
-
-  > **What actually fails startup:** only when *neither* a license key nor an **entitled** LangSmith
-  > key is present, or when the key fails the control-plane access check (a non-entitled key → 403).
-  > A PAT or a workspace **service key** both work as the LangSmith key — what matters is the org's
-  > entitlement, not the key type. A service key is the more natural choice for a long-running server.
-  > So if your org key is entitled, you can leave `LANGGRAPH_CLOUD_LICENSE_KEY` blank and just set
-  > `LANGSMITH_API_KEY`.
-
+- **A LangSmith API key** (`LANGSMITH_API_KEY`) — sign up at
+  [smith.langchain.com](https://smith.langchain.com). This is what the demo traces to.
+- **A license for the standalone Agent Server** — set `LANGGRAPH_CLOUD_LICENSE_KEY`, *or* leave it
+  blank if your LangSmith org is entitled to run the standalone server. If the server won't start,
+  this is the setting to check with your LangChain contact.
 - **OpenAI gateway credentials** — `OPENAI_API_KEY` and `OPENAI_BASE_URL` pointing at the gateway
   that serves `gpt-5-mini` (the model is configured as `openai:gpt-5-mini`)
 - **LangGraph CLI** — installed on the host to build the agent image:
