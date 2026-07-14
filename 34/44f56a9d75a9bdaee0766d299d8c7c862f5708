@@ -1,0 +1,23 @@
+.env.example
+  s_7ce26b18df767c::t_ad13fea3fd8a1a 6-8
+INTEGRATION.md
+  s_7ce26b18df767c::t_70fd761053114a 247,250-253
+README.md
+  s_7ce26b18df767c::t_6b96dbcb5723e0 72-76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "3444f56a9d75a9bdaee0766d299d8c7c862f5708",
+  "prompts": {},
+  "sessions": {
+    "s_7ce26b18df767c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ea7cd8d9-a4db-4b8c-980e-dc8084be87dd",
+        "model": "claude-opus-4-8"
+      },
+      "human_author": "haithamshahin333 <42976403+haithamshahin333@users.noreply.github.com>"
+    }
+  }
+}
