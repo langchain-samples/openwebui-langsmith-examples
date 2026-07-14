@@ -1,0 +1,8 @@
+{
+  "dependencies": ["."],
+  "graphs": {
+    "oidc_store_report": "./oidc_store_agent.py:graph",
+    "oidc_langgraph_whoami": "./oidc_langgraph_agent.py:graph"
+  },
+  "auth": { "path": "./auth.py:auth" }
+}

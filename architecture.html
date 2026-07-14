@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Open WebUI × LangSmith — Native Distributed Tracing</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --lc-dark: #030710;
+    --lc-card: #0B1120;
+    --lc-card-alt: #E5F4FF;
+    --lc-surface: #F2FAFF;
+    --lc-border: #B8DFFF;
+    --lc-border-dark: #1A2740;
+    --lc-muted: #6B8299;
+    --lc-body: #C8DDF0;
+    --lc-white: #FFFFFF;
+    --lc-dark-text: #030710;
+    --lc-blue: #7FC8FF;
+    --lc-blue-hover: #99D4FF;
+    --lc-lime: #E3FF8F;
+    --lc-rose: #B27D75;
+    --lc-pink: #C78EAD;
+    --lc-lavender: #D5C3F7;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Lausanne", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: #1a1f2e; color: var(--lc-body);
+    display: flex; flex-direction: column; align-items: center; gap: 24px; padding: 24px;
+  }
+  .page {
+    width: 816px; height: 1056px; background: var(--lc-dark);
+    padding: 48px; position: relative; overflow: hidden; display: flex; flex-direction: column;
+  }
+  h1 { font-size: 40px; font-weight: 800; line-height: 1.12; letter-spacing: -0.03em; color: var(--lc-white); }
+  h2 { font-size: 27px; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; color: var(--lc-white); }
+  h3 { font-size: 19px; font-weight: 700; line-height: 1.3; letter-spacing: -0.01em; color: var(--lc-white); }
+  h4 { font-size: 15px; font-weight: 600; line-height: 1.35; color: var(--lc-white); }
+  p  { font-size: 14px; font-weight: 400; line-height: 1.55; color: var(--lc-body); }
+  code { font-family: "SF Mono", "JetBrains Mono", ui-monospace, monospace; font-size: 0.9em; color: var(--lc-blue); background: rgba(127,200,255,0.08); padding: 1px 5px; border-radius: 4px; }
+  .small { font-size: 12.5px; line-height: 1.5; color: var(--lc-muted); }
+  .overline { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--lc-blue); }
+
+  .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px; }
+  .lc-logo-full { height: 22px; width: auto; color: var(--lc-white); }
+
+  .lc-tag { display: inline-block; font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 11px; border-radius: 100px; }
+  .tag-recommended { color: var(--lc-dark-text); background: var(--lc-lime); }
+  .tag-blue { color: var(--lc-blue); background: rgba(127,200,255,0.12); border: 1px solid rgba(127,200,255,0.3); }
+
+  hr.lc-divider { border: none; border-top: 1px solid var(--lc-border-dark); margin: 18px 0; }
+  .intro-p { font-size: 14.5px; line-height: 1.55; color: var(--lc-body); max-width: 680px; }
+  .intro-p b { color: var(--lc-white); }
+
+  /* diagram */
+  .diagram { display: flex; align-items: stretch; gap: 0; margin-top: 4px; }
+  .dnode { flex: 1 1 0; min-width: 0; border-radius: 10px; padding: 13px 9px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 4px; min-height: 96px; }
+  .dnode .nlabel { font-size: 12.5px; font-weight: 700; color: var(--lc-white); }
+  .dnode .ndesc { font-size: 10.5px; line-height: 1.3; color: var(--lc-muted); }
+  .dnode.muted { background: rgba(255,255,255,0.03); border: 1px solid var(--lc-border-dark); }
+  .dnode.accent { background: rgba(127,200,255,0.08); border: 1px solid rgba(127,200,255,0.45); }
+  .dnode.sink { background: rgba(127,200,255,0.16); border: 1px solid var(--lc-blue); }
+  .dnode.sink .nlabel { color: var(--lc-blue); }
+  .dnode .ndesc.good { color: var(--lc-blue); font-weight: 600; }
+  .darrow { flex: 0 0 62px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0 2px; }
+  .darrow .aline { width: 100%; color: var(--lc-blue); }
+  .darrow .aline svg { width: 100%; height: 14px; }
+  .darrow .albl { font-size: 9px; font-weight: 600; text-align: center; line-height: 1.15; color: var(--lc-muted); }
+
+  .support { display: flex; gap: 10px; margin-top: 12px; }
+  .schip { font-size: 10.5px; color: var(--lc-muted); border: 1px dashed var(--lc-border-dark); border-radius: 8px; padding: 7px 12px; display: flex; align-items: center; gap: 7px; }
+  .schip b { color: var(--lc-body); font-weight: 600; }
+  .schip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--lc-lavender); flex: 0 0 auto; }
+
+  /* steps */
+  .steps { display: flex; flex-direction: column; gap: 12px; margin-top: 6px; }
+  .step { display: flex; gap: 14px; align-items: flex-start; }
+  .step .sn { flex: 0 0 28px; height: 28px; border-radius: 8px; background: var(--lc-blue); color: var(--lc-dark-text); font-weight: 800; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+  .step .sbody { font-size: 13px; line-height: 1.5; color: var(--lc-body); }
+  .step .sbody b { color: var(--lc-white); }
+
+  .card { background: var(--lc-card); border: 1px solid var(--lc-border-dark); border-radius: 16px; padding: 24px; }
+  .card.accent { border-color: rgba(127,200,255,0.5); }
+
+  /* trace tree */
+  .tree { font-family: "SF Mono", "JetBrains Mono", ui-monospace, monospace; font-size: 12.5px; line-height: 1.9; }
+  .tree .row { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .tree .glyph { color: var(--lc-muted); }
+  .tree .root { color: var(--lc-blue); font-weight: 700; }
+  .tree .node { color: var(--lc-white); }
+  .tree .meta { color: var(--lc-muted); font-size: 11px; }
+  .tree .pill { font-size: 9.5px; font-family: "Inter", sans-serif; font-weight: 700; letter-spacing: 0.04em; padding: 1px 7px; border-radius: 100px; }
+  .pill.run { background: rgba(127,200,255,0.16); color: var(--lc-blue); }
+  .pill.llm { background: rgba(213,195,247,0.16); color: var(--lc-lavender); }
+  .pill.tool { background: rgba(199,142,173,0.16); color: var(--lc-pink); }
+  .pill.tok { background: rgba(227,255,143,0.12); color: var(--lc-lime); }
+
+  .pc-list { list-style: none; display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+  .pc-list li { display: flex; gap: 9px; align-items: flex-start; font-size: 13px; line-height: 1.4; color: var(--lc-body); }
+  .pc-list li .m { flex: 0 0 15px; margin-top: 1px; color: var(--lc-lime); }
+  .pc-list li .m svg { width: 15px; height: 15px; }
+  .pc-list li b { color: var(--lc-white); }
+
+  .twocol { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 18px; align-items: start; }
+
+  .aside { background: rgba(178,125,117,0.08); border: 1px solid rgba(178,125,117,0.3); border-radius: 12px; padding: 14px 16px; margin-top: 16px; display: flex; gap: 10px; }
+  .aside .ic { flex: 0 0 16px; color: var(--lc-rose); margin-top: 1px; }
+  .aside .ic svg { width: 16px; height: 16px; }
+  .aside p { font-size: 12px; color: var(--lc-body); }
+  .aside b { color: var(--lc-white); }
+
+  .conn-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 8px; }
+  .conn { background: var(--lc-card); border: 1px solid var(--lc-border-dark); border-radius: 12px; padding: 14px; }
+  .conn.chosen { border-color: rgba(227,255,143,0.5); background: rgba(227,255,143,0.04); }
+  .conn h4 { font-size: 13.5px; margin-bottom: 2px; }
+  .conn .crole { font-size: 10.5px; font-weight: 600; margin-bottom: 8px; color: var(--lc-blue); }
+  .conn p { font-size: 11px; color: var(--lc-muted); line-height: 1.4; }
+
+  .footer { margin-top: auto; padding-top: 16px; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--lc-border-dark); }
+  .pageno { font-size: 11px; color: var(--lc-muted); letter-spacing: 0.05em; }
+  .footnote { font-size: 10px; color: var(--lc-muted); max-width: 560px; line-height: 1.4; text-align: right; }
+
+  @media print {
+    body { background: #fff; padding: 0; gap: 0; }
+    .page { page-break-after: always; }
+    .page:last-child { page-break-after: auto; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============================== PAGE 1 ============================== -->
+<section class="page">
+  <div class="topbar">
+    <svg class="lc-logo-full" viewBox="0 0 3000 554" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+      <path d="M657.602 333.318V88.8672H591.197V379.431H611.489C636.967 379.431 657.602 358.796 657.602 333.318Z"/>
+      <path d="M828.858 396.176H591.197V454.876H828.858V396.176Z"/>
+      <path d="M1088.87 294.449C1088.87 229.341 1058.13 181.664 975.056 181.664C905.333 181.664 869.022 227.358 861.317 270.878H923.336C930.01 246.276 949.501 230.905 975.628 230.905C1005.84 230.905 1024.3 243.187 1024.3 264.203C1024.3 286.745 1007.9 291.894 973.568 297.005C936.647 302.612 849.531 309.782 849.531 382.595C849.531 427.182 884.393 462.044 942.292 462.044C992.525 462.044 1014.57 435.383 1025.33 414.405H1025.86V427.716C1025.86 436.413 1026.39 446.177 1027.92 454.873H1094.02C1090.4 437.938 1088.91 410.781 1088.91 390.299V294.449H1088.87ZM1025.33 331.904C1025.33 393.427 994.088 413.375 960.257 413.375C930.544 413.375 915.135 399.53 915.135 379.543C915.135 359.557 931.04 348.801 966.398 341.592C1005.34 333.926 1019.19 322.14 1025.33 309.324V331.866V331.904Z"/>
+      <path d="M1274.43 182.695C1233.43 182.695 1209.89 204.703 1194.98 235.483V189.866H1130.41V454.875H1196.51V335.949C1196.51 271.375 1220.61 240.099 1255.97 240.099C1293.92 240.099 1304.14 270.345 1304.14 308.792V454.875H1369.75V292.887C1369.75 227.817 1343.08 182.695 1274.39 182.695H1274.43Z"/>
+      <path d="M1599.44 227.244H1598.94C1589.71 205.732 1563.05 182.656 1518.96 182.656C1447.21 182.656 1395.95 232.889 1395.95 316.953C1395.95 401.018 1447.71 452.28 1519.45 452.28C1565.07 452.28 1588.64 429.738 1598.9 404.641H1599.4V436.413C1599.4 481.535 1576.32 503.047 1534.82 503.047C1499.96 503.047 1476.92 490.727 1470.78 462.044H1406.21C1413.38 514.337 1461.59 553.28 1535.89 553.28C1606.11 553.28 1668.62 517.884 1668.62 427.183V189.827H1599.47V227.244H1599.44ZM1533.79 400.522C1486.12 400.522 1462.01 361.045 1462.01 317.487C1462.01 273.929 1486.61 234.987 1533.79 234.987C1580.97 234.987 1605.54 279.574 1605.54 317.487C1605.54 355.4 1586.05 400.522 1533.79 400.522Z"/>
+      <path d="M1890.27 140.664C1939.97 140.664 1973.8 160.65 1993.29 203.712H2060.95C2038.41 128.878 1982 82.2305 1890.27 82.2305C1779.05 82.2305 1703.68 161.222 1703.68 272.405C1703.68 383.588 1778.51 461.55 1889.73 461.512C1980.47 461.512 2042.49 412.843 2060.95 340.03H1992.79C1977.92 378.973 1946.14 403.079 1890.27 403.079C1819.51 403.079 1772.37 347.735 1772.37 272.405C1772.37 197.075 1819.02 140.702 1890.27 140.702V140.664Z"/>
+      <path d="M2242.39 182.62C2201.39 182.62 2177.85 204.665 2162.94 234.912V88.8672H2098.37V454.761H2164.47V335.835C2164.47 271.261 2188.57 239.985 2223.93 239.985C2261.88 239.985 2272.1 270.231 2272.1 308.678V454.761H2337.71V292.773C2337.71 227.703 2311.05 182.581 2242.35 182.581L2242.39 182.62Z"/>
+      <path d="M2605.84 294.449C2605.84 229.341 2575.1 181.664 2492.03 181.664C2422.31 181.664 2386 227.358 2378.33 270.878H2440.35C2447.02 246.276 2466.51 230.905 2492.64 230.905C2522.85 230.905 2541.31 243.187 2541.31 264.203C2541.31 286.745 2524.91 291.894 2490.58 297.005C2453.66 302.612 2366.54 309.782 2366.54 382.595C2366.54 427.182 2401.4 462.044 2459.3 462.044C2509.54 462.044 2531.58 435.383 2542.34 414.405H2542.83V427.716C2542.83 436.413 2543.33 446.177 2544.89 454.873H2610.99C2607.41 437.938 2605.88 410.781 2605.88 390.299V294.449H2605.84ZM2542.26 331.904C2542.26 393.427 2511.02 413.375 2477.19 413.375C2447.48 413.375 2432.07 399.53 2432.07 379.543C2432.07 359.557 2447.98 348.801 2483.33 341.592C2522.28 333.926 2536.12 322.14 2542.26 309.324V331.866V331.904Z"/>
+      <path d="M2716.03 111.676H2647.88V173.198H2716.03V111.676Z"/>
+      <path d="M2648.91 235.751V454.837H2715.01V189.828H2694.79C2669.43 189.828 2648.91 210.387 2648.91 235.751Z"/>
+      <path d="M2904.65 182.695C2863.64 182.695 2840.11 204.703 2825.2 235.483V189.866H2760.62V454.875H2826.72V335.949C2826.72 271.375 2850.83 240.099 2886.19 240.099C2924.1 240.099 2934.36 270.345 2934.36 308.792V454.875H2999.96V292.887C2999.96 227.817 2973.3 182.695 2904.61 182.695H2904.65Z"/>
+      <path d="M153.197 324.988C181.918 296.266 198.063 257.269 198.063 216.654C198.063 176.039 181.904 137.042 153.197 108.32L44.866 0C16.159 28.7218 0 67.7192 0 108.334C0 148.949 16.159 187.946 44.866 216.668L153.183 324.988H153.197Z"/>
+      <path d="M379.871 335.012C351.164 306.304 312.153 290.145 271.554 290.145C230.954 290.145 191.944 306.304 163.223 335.012L271.554 443.346C300.261 472.054 339.271 488.213 379.885 488.213C420.498 488.213 459.495 472.054 488.215 443.346L379.885 335.012H379.871Z"/>
+      <path d="M45.13 443.096C73.8509 471.804 112.847 487.963 153.461 487.963V334.762H0.25C0.263942 375.377 16.409 414.374 45.13 443.096Z"/>
+      <path d="M421.695 174.84C392.974 146.132 353.978 129.959 313.35 129.973C272.737 129.973 233.74 146.132 205.02 174.854L313.35 283.188L421.695 174.84Z"/>
+    </svg>
+    <span class="overline">Open WebUI&nbsp;×&nbsp;LangSmith</span>
+  </div>
+
+  <h1>Native distributed tracing<br/>Open WebUI → LangGraph → LangSmith</h1>
+  <div style="margin:14px 0 6px;"><span class="lc-tag tag-recommended">Recommended path</span></div>
+  <p class="intro-p" style="margin-top:12px;">
+    A user chats in <b>Open WebUI</b>; an in-process <b>pipe</b> opens a LangSmith run for the turn and
+    forwards the trace context to a <b>LangGraph agent</b> on a standalone Agent Server. The agent's
+    work nests under that run, producing <b>one unified, fully-detailed trace</b> in LangSmith — with
+    prompts, tool calls and token counts — grouped into Threads by conversation.
+  </p>
+
+  <hr class="lc-divider" />
+
+  <h3 style="margin-bottom:14px;">Architecture</h3>
+  <div class="diagram">
+    <div class="dnode muted">
+      <span class="nlabel">User</span>
+      <span class="ndesc">chats in the UI</span>
+    </div>
+    <div class="darrow">
+      <span class="albl">message</span>
+      <span class="aline"><svg viewBox="0 0 50 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="7" x2="44" y2="7"/><polyline points="38,3 44,7 38,11"/></svg></span>
+    </div>
+    <div class="dnode accent">
+      <span class="nlabel">Open WebUI · Pipe</span>
+      <span class="ndesc">opens <i>“openwebui-turn”</i> LangSmith run (chat_id, user)</span>
+    </div>
+    <div class="darrow">
+      <span class="albl">langsmith-trace<br/>via langgraph_sdk</span>
+      <span class="aline"><svg viewBox="0 0 50 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="7" x2="44" y2="7"/><polyline points="38,3 44,7 38,11"/></svg></span>
+    </div>
+    <div class="dnode accent">
+      <span class="nlabel">Agent Server</span>
+      <span class="ndesc">tool agent: LLM → tool → LLM, graph nests</span>
+    </div>
+    <div class="darrow">
+      <span class="albl">native<br/>tracing</span>
+      <span class="aline"><svg viewBox="0 0 50 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="7" x2="44" y2="7"/><polyline points="38,3 44,7 38,11"/></svg></span>
+    </div>
+    <div class="dnode sink">
+      <span class="nlabel">LangSmith</span>
+      <span class="ndesc good">ONE unified trace + Threads</span>
+    </div>
+  </div>
+  <div class="support">
+    <span class="schip"><span class="dot"></span>Agent Server backed by <b>Postgres</b> + <b>Redis</b></span>
+    <span class="schip"><span class="dot"></span>Pipe provisioned by a one-shot <b>seed</b> container</span>
+    <span class="schip"><span class="dot"></span>Standalone server requires a <b>license key</b></span>
+  </div>
+
+  <hr class="lc-divider" />
+
+  <h3 style="margin-bottom:6px;">How the trace gets stitched</h3>
+  <div class="steps">
+    <div class="step">
+      <div class="sn">1</div>
+      <div class="sbody">The <b>pipe</b> (in-process in Open WebUI) opens a LangSmith parent run <code>openwebui-turn</code>, stamped with <code>chat_id</code> / <code>user</code> metadata, and reads <code>get_current_run_tree().to_headers()</code>.</div>
+    </div>
+    <div class="step">
+      <div class="sn">2</div>
+      <div class="sbody">It calls the Agent Server through <code>langgraph_sdk</code> with those headers, so the request carries the <b>langsmith-trace</b> (and <code>baggage</code>) context to the trusted internal endpoint.</div>
+    </div>
+    <div class="step">
+      <div class="sn">3</div>
+      <div class="sbody">The agent's graph is exported as a context-manager <b>factory</b> that reads <code>configurable["langsmith-trace"]</code> and applies <code>ls.tracing_context(parent=…)</code> — so every node, LLM and tool span nests under the caller's run.</div>
+    </div>
+    <div class="step">
+      <div class="sn">4</div>
+      <div class="sbody">LangSmith reconstructs <b>one trace</b>: the front-end turn with the full agent graph beneath it, and groups conversations into <b>Threads</b> by <code>chat_id</code>.</div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span class="pageno">01 — Architecture</span>
+    <span class="footnote">Five services: open-webui, agent-server, postgres, redis, seed. Traces → LangSmith Cloud.</span>
+  </div>
+</section>
+
+<!-- ============================== PAGE 2 ============================== -->
+<section class="page">
+  <div class="topbar">
+    <span class="overline">Open WebUI&nbsp;×&nbsp;LangSmith&nbsp;·&nbsp;What&nbsp;you&nbsp;get</span>
+    <span class="pageno">02 — The trace</span>
+  </div>
+
+  <h2>What lands in LangSmith</h2>
+  <p style="margin-top:10px; max-width:680px;">A single trace per turn — the Open WebUI turn as the root, the agent's full reasoning nested beneath, every step with its real inputs, outputs and token usage.</p>
+
+  <div class="twocol" style="margin-top:18px;">
+    <div class="card accent">
+      <span class="overline">Trace tree</span>
+      <div class="tree" style="margin-top:12px;">
+        <div class="row"><span class="root">openwebui-turn</span> <span class="pill run">RUN</span></div>
+        <div class="row"><span class="meta">&nbsp;&nbsp;chat_id · user · thread_id</span></div>
+        <div class="row"><span class="glyph">└─</span> <span class="node">agent</span> <span class="pill run">GRAPH</span></div>
+        <div class="row"><span class="glyph">&nbsp;&nbsp;&nbsp;├─</span> <span class="node">call_model</span> <span class="pill llm">LLM</span></div>
+        <div class="row"><span class="glyph">&nbsp;&nbsp;&nbsp;├─</span> <span class="node">get_weather</span> <span class="pill tool">TOOL</span></div>
+        <div class="row"><span class="glyph">&nbsp;&nbsp;&nbsp;└─</span> <span class="node">call_model</span> <span class="pill llm">LLM</span> <span class="pill tok">+tokens</span></div>
+      </div>
+      <p class="small" style="margin-top:14px;">Plus the <b style="color:var(--lc-white)">Threads</b> view: every conversation in Open WebUI is one thread, keyed by <code>chat_id</code>.</p>
+    </div>
+
+    <div>
+      <span class="overline">Why native</span>
+      <ul class="pc-list" style="margin-top:12px;">
+        <li><span class="m"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="5,13 10,18 19,6"/></svg></span><span><b>Full LLM fidelity</b> — prompts, completions, tool calls and token counts, not just HTTP timings.</span></li>
+        <li><span class="m"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="5,13 10,18 19,6"/></svg></span><span><b>One unified trace</b> — front-end turn + agent graph in a single tree, no correlation guesswork.</span></li>
+        <li><span class="m"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="5,13 10,18 19,6"/></svg></span><span><b>Threads</b> grouping by <code>chat_id</code> — replay whole conversations.</span></li>
+        <li><span class="m"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="5,13 10,18 19,6"/></svg></span><span><b>Owned by the deployment</b> — trace quality comes from the agent, independent of the UI.</span></li>
+      </ul>
+
+      <div class="aside">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="13"/><line x1="12" y1="16" x2="12" y2="16.1"/></svg></span>
+        <p><b>Not pursued:</b> Open WebUI's built-in OpenTelemetry can also ship spans to LangSmith, but they're generic HTTP/DB spans with no LLM semantics — infra monitoring, not agent observability. Documented in the plan if you ever want it.</p>
+      </div>
+    </div>
+  </div>
+
+  <hr class="lc-divider" />
+
+  <h3 style="font-size:17px;">How Open WebUI calls the agent — the connector</h3>
+  <p class="small" style="margin:4px 0 2px;">The native path needs custom connector code. This demo uses the <b style="color:var(--lc-lime)">Pipe function</b> — in-process, with first-class chat context.</p>
+  <div class="conn-grid">
+    <div class="conn chosen">
+      <h4>Pipe function</h4>
+      <div class="crole" style="color:var(--lc-lime)">Chosen · in-process</div>
+      <p>One Python file registers as a model; gets <code>chat_id</code>/<code>user</code> directly; calls the agent via <code>langgraph_sdk</code> and roots the LangSmith run. No extra service.</p>
+    </div>
+    <div class="conn">
+      <h4>OpenAI-compat shim</h4>
+      <div class="crole">Alternative · extra service</div>
+      <p>A sidecar exposing <code>/v1/chat/completions</code> in front of the agent. Universal, but adds a container and SSE↔LangGraph translation.</p>
+    </div>
+    <div class="conn">
+      <h4>Pipelines</h4>
+      <div class="crole">Legacy · sidecar</div>
+      <p>Older external filter framework, superseded by in-core Functions. Weak fit as a primary model backend.</p>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span class="pageno">02 — The trace</span>
+    <span class="footnote">Grounded in Open WebUI source (functions, telemetry) + LangSmith distributed-tracing / Agent Server docs. See <code>README.md</code>.</span>
+  </div>
+</section>
+
+</body>
+</html>

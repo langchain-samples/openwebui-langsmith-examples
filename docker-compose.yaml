@@ -1,0 +1,98 @@
+name: openwebui-langsmith
+
+services:
+  langgraph-redis:
+    image: redis:6
+    container_name: ows-redis
+    healthcheck:
+      test: redis-cli ping
+      interval: 5s
+      timeout: 1s
+      retries: 5
+
+  langgraph-postgres:
+    image: postgres:16
+    container_name: ows-postgres
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - langgraph-data:/var/lib/postgresql/data
+    healthcheck:
+      test: pg_isready -U postgres
+      start_period: 10s
+      timeout: 1s
+      retries: 5
+      interval: 5s
+
+  agent-server:
+    image: openwebui-langsmith-agent
+    container_name: ows-agent-server
+    ports:
+      - "8123:8000"
+    depends_on:
+      langgraph-redis:
+        condition: service_healthy
+      langgraph-postgres:
+        condition: service_healthy
+    environment:
+      REDIS_URI: redis://langgraph-redis:6379
+      DATABASE_URI: postgres://postgres:postgres@langgraph-postgres:5432/postgres?sslmode=disable
+      LANGGRAPH_CLOUD_LICENSE_KEY: ${LANGGRAPH_CLOUD_LICENSE_KEY}
+      LANGSMITH_API_KEY: ${LANGSMITH_API_KEY}
+      LANGSMITH_TRACING: "true"
+      LANGSMITH_PROJECT: ${LANGSMITH_PROJECT}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      MODEL: ${MODEL}
+
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: ows-open-webui
+    ports:
+      - "${OPEN_WEBUI_PORT:-8088}:8080"
+    depends_on:
+      - agent-server
+    volumes:
+      - open-webui-data:/app/backend/data
+    environment:
+      # admin auto-provisioning (consumed by the seed step)
+      WEBUI_ADMIN_EMAIL: ${WEBUI_ADMIN_EMAIL}
+      WEBUI_ADMIN_PASSWORD: ${WEBUI_ADMIN_PASSWORD}
+      WEBUI_ADMIN_NAME: ${WEBUI_ADMIN_NAME:-Admin}
+      ENABLE_PIP_INSTALL_FRONTMATTER_REQUIREMENTS: "true"
+      # wiring the pipe reads at runtime
+      AGENT_SERVER_URL: ${AGENT_SERVER_URL}
+      AGENT_GRAPH_NAME: ${AGENT_GRAPH_NAME}
+      LANGSMITH_API_KEY: ${LANGSMITH_API_KEY}
+      LANGSMITH_PROJECT: ${LANGSMITH_PROJECT}
+      LANGSMITH_ENDPOINT: ${LANGSMITH_ENDPOINT}
+    extra_hosts:
+      - host.docker.internal:host-gateway
+
+  seed:
+    image: python:3.12-slim
+    container_name: ows-seed
+    depends_on:
+      - open-webui
+    restart: "no"
+    environment:
+      OPEN_WEBUI_URL: http://open-webui:8080
+      WEBUI_ADMIN_EMAIL: ${WEBUI_ADMIN_EMAIL}
+      WEBUI_ADMIN_PASSWORD: ${WEBUI_ADMIN_PASSWORD}
+      WEBUI_ADMIN_NAME: ${WEBUI_ADMIN_NAME:-Admin}
+    volumes:
+      - ./openwebui/seed_function.py:/seed/seed_function.py:ro
+      - ./openwebui/langgraph_pipe.py:/seed/langgraph_pipe.py:ro
+      - ./openwebui/deepagent_pipe.py:/seed/deepagent_pipe.py:ro
+      - ./openwebui/storeagent_pipe.py:/seed/storeagent_pipe.py:ro
+      - ./openwebui/docs_pipe.py:/seed/docs_pipe.py:ro
+    command: ["python", "/seed/seed_function.py"]
+
+volumes:
+  langgraph-data:
+    driver: local
+  open-webui-data:
+    driver: local

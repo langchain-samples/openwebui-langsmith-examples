@@ -1,0 +1,106 @@
+# OIDC (C1) overlay for demos/openwebui-langsmith. Opt-in by INCLUDING this file:
+#   docker compose -f docker-compose.yaml -f docker-compose.oidc.yaml up -d --build
+# Adds Keycloak + a dedicated OIDC agent-server (compose-built, own postgres/redis) + OIDC env on OWUI.
+# Base `docker compose up` WITHOUT this file = the original 3-variant demo, unchanged.
+# DEV-ONLY: Keycloak runs start-dev over HTTP with bootstrap admin + ephemeral realm.
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.1
+    container_name: ows-keycloak
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HOSTNAME: http://keycloak:8080     # fixed frontend URL -> deterministic `iss`
+      KC_HOSTNAME_STRICT: "false"
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import:ro
+    healthcheck:
+      # KC 26 serves /health/ready on the management port 9000 (KC_HEALTH_ENABLED=true).
+      # Force bash (CMD-SHELL's /bin/sh may lack /dev/tcp); single-quoted YAML keeps \r\n literal for echo -e.
+      test: ['CMD', 'bash', '-c', 'exec 3<>/dev/tcp/localhost/9000; echo -e "GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n" >&3; cat <&3 | grep -q UP']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+
+  langgraph-redis-oidc:
+    image: redis:6
+    container_name: ows-redis-oidc
+    healthcheck: { test: redis-cli ping, interval: 5s, timeout: 1s, retries: 5 }
+
+  langgraph-postgres-oidc:
+    image: postgres:16
+    container_name: ows-postgres-oidc
+    environment: { POSTGRES_DB: postgres, POSTGRES_USER: postgres, POSTGRES_PASSWORD: postgres }
+    volumes: [ "langgraph-data-oidc:/var/lib/postgresql/data" ]
+    healthcheck: { test: pg_isready -U postgres, start_period: 10s, timeout: 1s, retries: 5, interval: 5s }
+
+  agent-server-oidc:
+    build:
+      context: ./agent               # compose builds the standalone server image from Dockerfile.oidc
+      dockerfile: Dockerfile.oidc
+    container_name: ows-agent-server-oidc
+    ports: [ "8124:8000" ]
+    depends_on:
+      langgraph-redis-oidc: { condition: service_healthy }
+      langgraph-postgres-oidc: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+    environment:
+      REDIS_URI: redis://langgraph-redis-oidc:6379
+      DATABASE_URI: postgres://postgres:postgres@langgraph-postgres-oidc:5432/postgres?sslmode=disable
+      LANGGRAPH_CLOUD_LICENSE_KEY: ${LANGGRAPH_CLOUD_LICENSE_KEY}
+      LANGSMITH_API_KEY: ${LANGSMITH_API_KEY}
+      LANGSMITH_TRACING: "true"
+      LANGSMITH_PROJECT: ${LANGSMITH_PROJECT}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      MODEL: ${MODEL}
+      OIDC_ISSUER: http://keycloak:8080/realms/openwebui
+      OIDC_AUDIENCE: openwebui-agent
+      OIDC_JWKS_URL: http://keycloak:8080/realms/openwebui/protocol/openid-connect/certs
+
+  # Merges into the base open-webui service: adds OIDC SSO env (no OWUI code change).
+  open-webui:
+    environment:
+      ENABLE_OAUTH_SIGNUP: "true"
+      OAUTH_CLIENT_ID: openwebui
+      OAUTH_CLIENT_SECRET: openwebui-secret
+      OPENID_PROVIDER_URL: http://keycloak:8080/realms/openwebui/.well-known/openid-configuration
+      OAUTH_PROVIDER_NAME: Keycloak
+      OAUTH_SCOPES: "openid email profile"
+      WEBUI_URL: http://localhost:8088
+      # DEV demo: new OIDC users are immediately usable (default is "pending" -> needs admin approval).
+      DEFAULT_USER_ROLE: user
+      # DEV demo: let non-admin users see/use the pipe models (default access-control hides them from users).
+      BYPASS_MODEL_ACCESS_CONTROL: "true"
+      # the OIDC pipe reads THIS (not the shared AGENT_SERVER_URL) → the auth-protected server
+      OIDC_AGENT_SERVER_URL: http://agent-server-oidc:8000
+      # keep ENABLE_LOGIN_FORM default (true) so the seed's local-admin path still works
+    depends_on:
+      keycloak:
+        condition: service_healthy
+
+  seed-oidc:
+    image: python:3.12-slim
+    container_name: ows-seed-oidc
+    depends_on: [ open-webui ]
+    restart: "no"
+    environment:
+      OPEN_WEBUI_URL: http://open-webui:8080
+      WEBUI_ADMIN_EMAIL: ${WEBUI_ADMIN_EMAIL}
+      WEBUI_ADMIN_PASSWORD: ${WEBUI_ADMIN_PASSWORD}
+      WEBUI_ADMIN_NAME: ${WEBUI_ADMIN_NAME:-Admin}
+    volumes:
+      - ./openwebui/seed_oidc.py:/seed/seed_oidc.py:ro
+      - ./openwebui/oidc_storeagent_pipe.py:/seed/oidc_storeagent_pipe.py:ro
+      - ./openwebui/oidc_langgraph_pipe.py:/seed/oidc_langgraph_pipe.py:ro
+    command: ["python", "/seed/seed_oidc.py"]
+
+volumes:
+  langgraph-data-oidc:
+    driver: local

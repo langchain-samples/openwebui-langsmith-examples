@@ -1,0 +1,9 @@
+{
+  "dependencies": ["."],
+  "graphs": {
+    "agent": "./graph.py:graph",
+    "deep_report": "./deep_agent.py:graph",
+    "store_report": "./store_agent.py:graph",
+    "docs_qa": "./docs_agent.py:graph"
+  }
+}

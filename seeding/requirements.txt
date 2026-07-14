@@ -1,0 +1,9 @@
+# Seeding/evals toolkit deps (own venv; separate from the agent image).
+# Enough to (a) drive the deployed agent via the SDK, (b) call the LangSmith API,
+# and (c) build the graph in-process for offline experiments.
+langsmith>=0.5.1
+langgraph-sdk>=0.1
+langgraph>=1.0,<2.0
+langchain>=1.0,<2.0
+langchain-openai>=1.0,<2.0
+python-dotenv>=1.0
