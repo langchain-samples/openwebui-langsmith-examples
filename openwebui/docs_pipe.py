@@ -43,9 +43,12 @@ class Pipe:
         meta = __metadata__ or {}
         chat_id = meta.get("chat_id")
         messages = body.get("messages", [])
+        _pipe = self.pipes()[0]  # this pipe's own model descriptor (id + display name)
 
         with ls.trace(
-            name="openwebui-turn",
+            # Name the root run after the agent so the trace list / Threads view is legible
+            # without drilling in; metadata below carries the same names as filter attributes.
+            name=f"openwebui-turn · {_pipe['name']}",
             inputs={"messages": messages},
             metadata={
                 "chat_id": chat_id,
@@ -53,6 +56,9 @@ class Pipe:
                 "source": "open-webui",
                 "user": (__user__ or {}).get("email"),
                 "agent": "docs_qa",
+                "pipe": _pipe["name"],        # filterable: agent display name
+                "pipe_id": _pipe["id"],       # filterable: short pipe id
+                "model": body.get("model"),   # OWUI's selected manifold model id
             },
         ) as rt:
             # AGENT_SERVER_URL is operator config (env/Valves), never chat input; to_headers()

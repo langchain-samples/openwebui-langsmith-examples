@@ -10,10 +10,95 @@ propagates the `langsmith-trace` header to the Agent Server, so the agent's span
 caller's run automatically. It's the path that gives real agent observability — prompts,
 completions, tool calls, and tokens — as opposed to infrastructure-only spans.
 
-> Want front-end infrastructure spans too (latency/status, no LLM semantics)? Open WebUI ships
-> built-in OpenTelemetry export (OTel → collector → LangSmith) that can run alongside this — it
-> captures HTTP/latency spans but not LLM semantics. This demo intentionally focuses on the native
-> path, which gives the full agent trace: prompts, completions, tool calls, and token counts.
+> *This demo uses **native** distributed tracing (full LLM / tool / token spans). Open WebUI's
+> built-in OpenTelemetry export can add infrastructure-only spans alongside it — not the focus here.*
+
+**Run it now →** see the **[Quickstart](#quickstart)** below — **(A)** the base tracing demo, or
+**(B)** the **OIDC auth flow** (Keycloak SSO forwarding each signed-in user's verified identity to
+the agent). Both are copy-paste.
+
+---
+
+## Quickstart
+
+Two paths. Do the **base demo** first (unified tracing); the **custom auth** overlay builds on it.
+The sections after this one explain each piece in depth — this is the copy-paste happy path.
+
+**Prerequisites (both paths):** Docker + Docker Compose, the LangGraph CLI
+(`uv tool install langgraph-cli`), and a filled `.env`:
+
+```bash
+cp .env.example .env
+# then set LANGSMITH_API_KEY, OPENAI_API_KEY, OPENAI_BASE_URL
+# (+ LANGGRAPH_CLOUD_LICENSE_KEY unless your LangSmith org is entitled — see Prerequisites)
+```
+
+### A. Base demo — unified LangSmith tracing
+
+```bash
+# 1. Build the agent image
+cd agent && langgraph build -t openwebui-langsmith-agent . && cd ..
+#    if that errors (newer Docker/CLI): 
+#    cd agent && langgraph dockerfile Dockerfile.generated -c langgraph.json \
+#      && docker build -t openwebui-langsmith-agent -f Dockerfile.generated . && cd ..
+
+# 2. Bring the stack up (backends → server → UI → one-shot seed)
+docker compose up -d langgraph-redis langgraph-postgres agent-server
+docker compose up -d open-webui
+docker compose up seed          # registers the 4 pipe models; ends with "SEED OK"
+```
+
+Open **http://localhost:8088**, sign in with the admin from your `.env`
+(`WEBUI_ADMIN_EMAIL` / `WEBUI_ADMIN_PASSWORD`), pick **"Weather Agent (LangGraph)"**, and ask
+*"what's the weather in Paris?"*. Each turn is **one unified trace** in the LangSmith project
+`openwebui-langsmith-demo`. (First model load pip-installs `langsmith`/`langgraph-sdk` in the
+container — a few seconds.)
+
+### B. Custom auth (OIDC) — Keycloak SSO → verified identity to the agent
+
+The **OIDC overlay** SSO's Open WebUI to a bundled Keycloak and forwards each signed-in user's
+**verified OAuth access token** to a dedicated, auth-protected Agent Server, which validates it
+(RS256/JWKS) and injects the identity. **Identity is enforced by the server, not the pipe — and the
+access token never reaches the model** (tools read only the server-verified identity).
+
+**Step 1's `/etc/hosts` line is required, not optional:** your browser gets redirected to Keycloak at
+`http://keycloak:8080` and must resolve that name to your machine; the containers reach Keycloak by
+the *same* name over Docker's network, so the token issuer (`iss`) stays consistent across both
+channels. (Undo later with `sudo sed -i '' '/127.0.0.1 keycloak/d' /etc/hosts` on macOS.)
+
+```bash
+# 1. Add the hosts entry so the browser can follow Keycloak's SSO redirect (run once, needs sudo):
+echo "127.0.0.1 keycloak" | sudo tee -a /etc/hosts
+
+# 2. Bring up base + overlay together (builds the auth-protected server, adds Keycloak + SSO env,
+#    seeds the 2 OIDC pipes):
+docker compose -f docker-compose.yaml -f docker-compose.oidc.yaml --env-file .env up -d --build
+
+# 3. Wait for the OIDC seed to finish:
+docker compose -f docker-compose.yaml -f docker-compose.oidc.yaml logs -f seed-oidc   # "SEED OK"
+```
+
+**Log in through auth, not the admin form:** open **http://localhost:8088** → **"Sign in with
+Keycloak"** → **`alice`** / **`password`** (or **`bob`** / **`password`**). Then pick an OIDC model:
+
+- **OIDC Identity Agent (plain LangGraph)** → ask **"who am I?"** → replies with the *verified*
+  identity (`Alice Example <alice@example.com>`, `sub=…`), visible as a `whoami` tool call in the
+  LangSmith trace.
+- **OIDC Store Report Agent (LangGraph)** → ask it to write a report → the file is isolated to
+  alice's verified `sub`. Sign in as `bob` in a separate/incognito window to see a different,
+  isolated namespace.
+
+> **Dev-only:** Keycloak runs `start-dev` over HTTP with an ephemeral realm and placeholder
+> credentials (`admin`/`admin`, client secret `openwebui-secret`). Not for production. Full design,
+> the token-validation flow, and extension seams (on-behalf-of tokens, group/role authz) are in the
+> **OIDC (Keycloak / C1) variant** section below.
+
+### Teardown
+
+```bash
+docker compose down -v                                                    # base demo
+docker compose -f docker-compose.yaml -f docker-compose.oidc.yaml down -v # if you ran the overlay
+```
 
 ---
 

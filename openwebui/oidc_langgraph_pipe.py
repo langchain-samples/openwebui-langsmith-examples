@@ -70,11 +70,14 @@ class Pipe:
         await status("Starting the agent…")
 
         last_desc = None
+        _pipe = self.pipes()[0]  # this pipe's own model descriptor (id + display name)
         with ls.trace(
-            name="openwebui-turn",
+            # Root run named after the agent (legible trace list); same names as filter metadata.
+            name=f"openwebui-turn · {_pipe['name']}",
             inputs={"messages": messages},
             metadata={"chat_id": chat_id, "thread_id": chat_id, "source": "open-webui",
-                      "user": (__user__ or {}).get("email")},
+                      "user": (__user__ or {}).get("email"),
+                      "pipe": _pipe["name"], "pipe_id": _pipe["id"], "model": body.get("model")},
         ) as rt:
             # Operator-configured server URL (never chat-derived). Forward the Bearer token
             # alongside the tracing headers so the run is authenticated + traced. The token is
