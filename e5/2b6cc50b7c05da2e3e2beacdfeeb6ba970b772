@@ -1,0 +1,33 @@
+README.md
+  s_7ce26b18df767c::t_ca9519840a96dc 13-101
+agent/identity_tools.py
+  s_7ce26b18df767c::t_306b5409109f60 17-42,48-49,51-52,60-63,67-71
+openwebui/deepagent_pipe.py
+  s_7ce26b18df767c::t_6270af062ced4b 103,105-106,109-110
+openwebui/docs_pipe.py
+  s_7ce26b18df767c::t_60945a6950bb90 46,49-51,59-61
+openwebui/langgraph_pipe.py
+  s_7ce26b18df767c::t_373e47c350fb3e 43,46-48,55-57
+openwebui/oidc_langgraph_pipe.py
+  s_7ce26b18df767c::t_61b17374d4c74f 73,75-76,79-80
+openwebui/oidc_storeagent_pipe.py
+  s_7ce26b18df767c::t_19cd2b478632a8 144,146-147,150-151
+openwebui/storeagent_pipe.py
+  s_7ce26b18df767c::t_a4d908d62e7f84 127,129-130,133-134
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "e52b6cc50b7c05da2e3e2beacdfeeb6ba970b772",
+  "prompts": {},
+  "sessions": {
+    "s_7ce26b18df767c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ea7cd8d9-a4db-4b8c-980e-dc8084be87dd",
+        "model": "claude-opus-4-8"
+      },
+      "human_author": "haithamshahin333 <42976403+haithamshahin333@users.noreply.github.com>"
+    }
+  }
+}
